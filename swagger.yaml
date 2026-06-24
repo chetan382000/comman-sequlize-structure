@@ -1,0 +1,1069 @@
+openapi: 3.0.0
+
+info:
+  title: Test
+  description: Test API
+  version: 1.0.0
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  # schemas:
+  #   UserProfile:
+  #     type: object
+  #     properties:
+  #       id:
+  #         type: integer
+  #         example: 1
+  #       firstName:
+  #         type: string
+  #         example: "Chetan"
+  #       lastName:
+  #         type: string
+  #         example: "Raval"
+  #       countryCode:
+  #         type: string
+  #         example: "+91"
+  #       mobileNumber:
+  #         type: string
+  #         example: "9408347095"
+  #       email:
+  #         type: string
+  #         example: "chetan@gmail.com"
+  #       profileImage:
+  #         type: string
+  #         example: "https://example.com/profile/abc.jpg"
+  #       role:
+  #         type: integer
+  #         example: 1
+  #         description: "1 = Customer | 2 = Seller"
+  #       isVerified:
+  #         type: boolean
+  #         example: true
+  #       isProfileCompleted:
+  #         type: boolean
+  #         example: false
+  #       isEnableNotification:
+  #         type: boolean
+  #         example: true
+  #       isBlocked:
+  #         type: boolean
+  #         example: false
+  #       blockedReason:
+  #         type: string
+  #         example: null
+  #       currentLocation:
+  #         type: string
+  #         example: "Ahmedabad, Gujarat"
+  #         description: "Customer only (role=1)"
+  #       lat:
+  #         type: number
+  #         example: 23.0225
+  #         description: "Customer only (role=1)"
+  #       long:
+  #         type: number
+  #         example: 72.5714
+  #         description: "Customer only (role=1)"
+
+  responses:
+    Success:
+      description: OK
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              statusCode:
+                type: integer
+                example: 200
+              message:
+                type: string
+                example: Success
+              data:
+                type: object
+
+    UserProfileResponse:
+      description: User profile data
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              statusCode:
+                type: integer
+                example: 200
+              message:
+                type: string
+                example: Success
+              data:
+                $ref: "#/components/schemas/UserProfile"
+
+    UnauthorizedError:
+      description: Unauthorized — invalid or expired token
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Unauthorized
+
+    UnprocessableEntity:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Validation error
+
+    ConflictError:
+      description: Conflict — account blocked or duplicate entry
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Conflict
+
+    PreconditionFailed:
+      description: OTP invalid or expired
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Invalid OTP
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message:
+                type: string
+                example: Not found
+
+paths:
+
+  # ─────────────────────────────────────────────────────────
+  # AUTH
+  # ─────────────────────────────────────────────────────────
+
+  /auth/register:
+    post:
+      summary: Register new user
+      description: Registers a user with firstName, lastName, email, and password.
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - firstName
+                - lastName
+                - email
+                - password
+                - confirmPassword
+              properties:
+                firstName:
+                  type: string
+                  example: "Chetan"
+                lastName:
+                  type: string
+                  example: "Raval"
+                email:
+                  type: string
+                  example: "chetan@gmail.com"
+                password:
+                  type: string
+                  example: "password123"
+                confirmPassword:
+                  type: string
+                  example: "password123"
+      responses:
+        "200":
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: Registration successful!
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      firstName:
+                        type: string
+                        example: "Chetan"
+                      lastName:
+                        type: string
+                        example: "Raval"
+                      email:
+                        type: string
+                        example: "chetan@gmail.com"
+                      profileImage:
+                        type: string
+                        example: null
+                      isVerified:
+                        type: boolean
+                        example: true
+                      isProfileCompleted:
+                        type: boolean
+                        example: true
+                      auth:
+                        type: object
+                        properties:
+                          tokenType:
+                            type: string
+                            example: Bearer
+                          accessToken:
+                            type: string
+                            example: "eyJhbGci..."
+                          refreshToken:
+                            type: string
+                            example: "eyJhbGci..."
+                          expiresIn:
+                            type: integer
+                            example: 1748000000000
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /auth/login:
+    post:
+      summary: Login user
+      description: Log in using email and password.
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  example: "chetan@gmail.com"
+                password:
+                  type: string
+                  example: "password123"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: Login successful!
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      firstName:
+                        type: string
+                        example: "Chetan"
+                      lastName:
+                        type: string
+                        example: "Raval"
+                      email:
+                        type: string
+                        example: "chetan@gmail.com"
+                      profileImage:
+                        type: string
+                        example: null
+                      isVerified:
+                        type: boolean
+                        example: true
+                      isProfileCompleted:
+                        type: boolean
+                        example: true
+                      auth:
+                        type: object
+                        properties:
+                          tokenType:
+                            type: string
+                            example: Bearer
+                          accessToken:
+                            type: string
+                            example: "eyJhbGci..."
+                          refreshToken:
+                            type: string
+                            example: "eyJhbGci..."
+                          expiresIn:
+                            type: integer
+                            example: 1748000000000
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  /auth/refresh-token:
+    post:
+      summary: Refresh Access Token
+      description: Generates a new access token using a valid refresh token.
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - token
+              properties:
+                token:
+                  type: string
+                  example: "eyJhbGci..."
+      responses:
+        "200":
+          description: Token refreshed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  statusCode:
+                    type: integer
+                    example: 200
+                  message:
+                    type: string
+                    example: Success
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      firstName:
+                        type: string
+                        example: "Chetan"
+                      lastName:
+                        type: string
+                        example: "Raval"
+                      email:
+                        type: string
+                        example: "chetan@gmail.com"
+                      profileImage:
+                        type: string
+                        example: null
+                      isVerified:
+                        type: boolean
+                        example: true
+                      isProfileCompleted:
+                        type: boolean
+                        example: true
+                      auth:
+                        type: object
+                        properties:
+                          tokenType:
+                            type: string
+                            example: Bearer
+                          accessToken:
+                            type: string
+                            example: "eyJhbGci..."
+                          refreshToken:
+                            type: string
+                            example: "eyJhbGci..."
+                          expiresIn:
+                            type: integer
+                            example: 1748000000000
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+  # # ─────────────────────────────────────────────────────────
+  # # CATEGORY
+  # # ─────────────────────────────────────────────────────────
+
+  # /category/get-category:
+  #   get:
+  #     summary: Get All Categories [ PUBLIC ]
+  #     description: Returns all active categories. No authentication required.
+  #     tags:
+  #       - Category
+  #     responses:
+  #       "200":
+  #         description: Categories list
+  #         content:
+  #           application/json:
+  #             schema:
+  #               type: object
+  #               properties:
+  #                 statusCode:
+  #                   type: integer
+  #                   example: 200
+  #                 message:
+  #                   type: string
+  #                   example: Categories retrieved successfully.
+  #                 data:
+  #                   type: array
+  #                   items:
+  #                     type: object
+  #                     properties:
+  #                       id:
+  #                         type: integer
+  #                         example: 1
+  #                       name:
+  #                         type: string
+  #                         example: "Bakery"
+  #                       icon:
+  #                         type: string
+  #                         example: null
+
+  # # ─────────────────────────────────────────────────────────
+  # # USER
+  # # ─────────────────────────────────────────────────────────
+
+  # /user/add-profileDetails:
+  #   put:
+  #     summary: Complete Profile [ CUSTOMER ]
+  #     description: |
+  #       Called after first login to complete the customer's profile.
+  #       Sets **isProfileCompleted = true** on success.
+  #       - `firstName` is required
+  #       - `lastName`, `email`, `profileImage` are optional
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         multipart/form-data:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - firstName
+  #             properties:
+  #               firstName:
+  #                 type: string
+  #                 example: "Parth"
+  #               lastName:
+  #                 type: string
+  #                 example: "Shah"
+  #               email:
+  #                 type: string
+  #                 example: "parth@gmail.com"
+  #               profileImage:
+  #                 type: string
+  #                 format: binary
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/UserProfileResponse"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "404":
+  #         $ref: "#/components/responses/NotFound"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # /user/edit-profile:
+  #   put:
+  #     summary: Edit Profile [ CUSTOMER | SELLER ]
+  #     description: |
+  #       Update user profile. All fields are optional.
+  #       Setting firstName marks isProfileCompleted = true.
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       content:
+  #         multipart/form-data:
+  #           schema:
+  #             type: object
+  #             properties:
+  #               firstName:
+  #                 type: string
+  #                 example: "Chetan"
+  #               lastName:
+  #                 type: string
+  #                 example: "Raval"
+  #               email:
+  #                 type: string
+  #                 example: "chetan@gmail.com"
+  #               profileImage:
+  #                 type: string
+  #                 format: binary
+  #               isEnableNotification:
+  #                 type: boolean
+  #                 example: true
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/UserProfileResponse"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # /user/get-profile:
+  #   get:
+  #     summary: Get Profile [ CUSTOMER | SELLER ]
+  #     description: |
+  #       Returns the logged-in user's profile.
+  #       - **role=1 (Customer):** includes currentLocation, lat, long,
+  #       - **role=2 (Seller):** location fields omitted
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/UserProfileResponse"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+
+  # /user/update-location:
+  #   put:
+  #     summary: Update Current Location [ CUSTOMER ]
+  #     description: Updates customer's current lat/long. Not applicable for sellers.
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - lat
+  #               - long
+  #             properties:
+  #               currentLocation:
+  #                 type: string
+  #                 example: "Ahmedabad, Gujarat"
+  #               lat:
+  #                 type: number
+  #                 example: 23.0225
+  #               long:
+  #                 type: number
+  #                 example: 72.5714
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/Success"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # /user/logout:
+  #   post:
+  #     summary: Logout [ CUSTOMER | SELLER ]
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - deviceId
+  #             properties:
+  #               deviceId:
+  #                 type: string
+  #                 example: "device_abc123"
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/Success"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+
+  # /user/update-mobileNumber:
+  #   put:
+  #     summary: Update Mobile Number — Send OTP [ CUSTOMER | SELLER ]
+  #     description: |
+  #       Sends OTP to the new mobile number.
+  #       - Dev OTP: **123456**
+  #       - Production: real OTP via Twilio SMS (expires in 10 minutes)
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - role
+  #               - countryCode
+  #               - mobileNumber
+  #             properties:
+  #               role:
+  #                 type: integer
+  #                 enum: [1, 2]
+  #                 example: 1
+  #               countryCode:
+  #                 type: string
+  #                 example: "+91"
+  #               mobileNumber:
+  #                 type: string
+  #                 example: "9408347095"
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/Success"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "409":
+  #         $ref: "#/components/responses/ConflictError"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # /user/verify-update-mobileNumber-otp:
+  #   put:
+  #     summary: Update Mobile Number — Verify OTP [ CUSTOMER | SELLER ]
+  #     description: |
+  #       Verifies OTP and applies the new mobile number to the account.
+  #       - Dev OTP: **123456**
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - role
+  #               - countryCode
+  #               - mobileNumber
+  #               - otp
+  #             properties:
+  #               role:
+  #                 type: integer
+  #                 enum: [1, 2]
+  #                 example: 1
+  #               countryCode:
+  #                 type: string
+  #                 example: "+91"
+  #               mobileNumber:
+  #                 type: string
+  #                 example: "9408347095"
+  #               otp:
+  #                 type: integer
+  #                 example: 123456
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/UserProfileResponse"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "404":
+  #         $ref: "#/components/responses/NotFound"
+  #       "412":
+  #         $ref: "#/components/responses/PreconditionFailed"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # /user/update-email:
+  #   put:
+  #     summary: Update Email — Send OTP [ CUSTOMER | SELLER ]
+  #     description: |
+  #       Sends OTP to the new email address.
+  #       - Dev OTP: **123456**
+  #       - Production: OTP sent via email (expires in 10 minutes)
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - role
+  #               - email
+  #             properties:
+  #               role:
+  #                 type: integer
+  #                 enum: [1, 2]
+  #                 example: 1
+  #               email:
+  #                 type: string
+  #                 example: "chetan@gmail.com"
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/Success"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "409":
+  #         $ref: "#/components/responses/ConflictError"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # /user/verify-update-email-otp:
+  #   put:
+  #     summary: Update Email — Verify OTP [ CUSTOMER | SELLER ]
+  #     description: |
+  #       Verifies OTP and applies the new email to the account.
+  #       - Dev OTP: **123456**
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - role
+  #               - email
+  #               - otp
+  #             properties:
+  #               role:
+  #                 type: integer
+  #                 enum: [1, 2]
+  #                 example: 1
+  #               email:
+  #                 type: string
+  #                 example: "chetan@gmail.com"
+  #               otp:
+  #                 type: integer
+  #                 example: 123456
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/UserProfileResponse"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "404":
+  #         $ref: "#/components/responses/NotFound"
+  #       "412":
+  #         $ref: "#/components/responses/PreconditionFailed"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # /user/accountDelete:
+  #   delete:
+  #     summary: Delete Account [ CUSTOMER | SELLER ]
+  #     description: Soft deletes the user account (isDeleted = true).
+  #     tags:
+  #       - User
+  #     security:
+  #       - bearerAuth: []
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/Success"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+
+  # # ─────────────────────────────────────────────────────────
+  # # SELLER
+  # # ─────────────────────────────────────────────────────────
+
+  # /seller/add-store-details:
+  #   put:
+  #     summary: Add / Update Store Details [ SELLER ]
+  #     description: |
+  #       Creates or updates the seller's store profile.
+  #       - If no store exists for this seller, a new one is created.
+  #       - If a store already exists, it is updated.
+  #       - `logoUrl` and `coverImageUrl` are optional image uploads.
+  #       - `openDays` is an array of integers: **1=Monday … 7=Sunday**
+  #       - `sellerStatus` starts at **0 (pending)** after submission.
+  #     tags:
+  #       - Seller
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         multipart/form-data:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - businessName
+  #               - businessAddress
+  #               - businessLat
+  #               - businessLong
+  #               - categoryId
+  #             properties:
+  #               businessName:
+  #                 type: string
+  #                 example: "Parth's Bakery"
+  #               businessAddress:
+  #                 type: string
+  #                 example: "12, SG Highway, Ahmedabad"
+  #               businessLat:
+  #                 type: number
+  #                 example: 23.0225
+  #               businessLong:
+  #                 type: number
+  #                 example: 72.5714
+  #               businessPhone:
+  #                 type: string
+  #                 example: "9408347095"
+  #               businessEmail:
+  #                 type: string
+  #                 example: "parth@bakery.com"
+  #               categoryId:
+  #                 type: integer
+  #                 example: 1
+  #               storeDescription:
+  #                 type: string
+  #                 example: "Fresh baked goods every morning."
+  #               openDays:
+  #                 type: array
+  #                 items:
+  #                   type: integer
+  #                   minimum: 1
+  #                   maximum: 7
+  #                 example: [1, 2, 3, 4, 5]
+  #                 description: "1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat, 7=Sun"
+  #               logoUrl:
+  #                 type: string
+  #                 format: binary
+  #               coverImageUrl:
+  #                 type: string
+  #                 format: binary
+  #     responses:
+  #       "200":
+  #         description: Store details saved
+  #         content:
+  #           application/json:
+  #             schema:
+  #               type: object
+  #               properties:
+  #                 statusCode:
+  #                   type: integer
+  #                   example: 200
+  #                 message:
+  #                   type: string
+  #                   example: Store details saved successfully.
+  #                 data:
+  #                   type: object
+  #                   properties:
+  #                     id:
+  #                       type: integer
+  #                       example: 1
+  #                     userId:
+  #                       type: integer
+  #                       example: 5
+  #                     businessName:
+  #                       type: string
+  #                       example: "Parth's Bakery"
+  #                     businessAddress:
+  #                       type: string
+  #                       example: "12, SG Highway, Ahmedabad"
+  #                     businessLat:
+  #                       type: number
+  #                       example: 23.0225
+  #                     businessLong:
+  #                       type: number
+  #                       example: 72.5714
+  #                     businessPhone:
+  #                       type: string
+  #                       example: "9408347095"
+  #                     businessEmail:
+  #                       type: string
+  #                       example: "parth@bakery.com"
+  #                     categoryId:
+  #                       type: integer
+  #                       example: 1
+  #                     logoUrl:
+  #                       type: string
+  #                       example: "https://example.com/store/logo.jpg"
+  #                     coverImageUrl:
+  #                       type: string
+  #                       example: "https://example.com/store/cover.jpg"
+  #                     storeDescription:
+  #                       type: string
+  #                       example: "Fresh baked goods every morning."
+  #                     openDays:
+  #                       type: array
+  #                       items:
+  #                         type: integer
+  #                       example: [1, 2, 3, 4, 5]
+  #                     sellerStatus:
+  #                       type: integer
+  #                       example: 0
+  #                       description: "0=pending, 1=submitted, 2=approved, 3=rejected, 4=suspended"
+  #                     rejectedReason:
+  #                       type: string
+  #                       example: null
+  #                     approvedAt:
+  #                       type: string
+  #                       example: null
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "404":
+  #         $ref: "#/components/responses/NotFound"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # # ─────────────────────────────────────────────────────────
+  # # FCM TOKEN
+  # # ─────────────────────────────────────────────────────────
+
+  # /fcmtoken/create-fcmToken:
+  #   post:
+  #     summary: Save FCM Token [ CUSTOMER | SELLER ]
+  #     description: Saves or updates the Firebase push notification token for the device.
+  #     tags:
+  #       - FCM Token
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       required: true
+  #       content:
+  #         application/json:
+  #           schema:
+  #             type: object
+  #             required:
+  #               - deviceId
+  #               - token
+  #             properties:
+  #               deviceId:
+  #                 type: string
+  #                 example: "device_abc123"
+  #               token:
+  #                 type: string
+  #                 example: "fcm_token_here"
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/Success"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+  #       "422":
+  #         $ref: "#/components/responses/UnprocessableEntity"
+
+  # # ─────────────────────────────────────────────────────────
+  # # NOTIFICATIONS
+  # # ─────────────────────────────────────────────────────────
+
+  # /notification/get-notification:
+  #   get:
+  #     summary: Get Notifications [ CUSTOMER | SELLER ]
+  #     description: |
+  #       Returns paginated notifications for the logged-in user.
+  #       - **isSeen = 0** → unseen only
+  #       - **isSeen = 1** → seen only
+  #       - Omit isSeen to get all notifications
+  #     tags:
+  #       - Notification
+  #     security:
+  #       - bearerAuth: []
+  #     parameters:
+  #       - in: query
+  #         name: isSeen
+  #         schema:
+  #           type: integer
+  #           enum: [0, 1]
+  #           example: 0
+  #       - in: query
+  #         name: perPage
+  #         schema:
+  #           type: integer
+  #           example: 10
+  #       - in: query
+  #         name: page
+  #         schema:
+  #           type: integer
+  #           example: 1
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/Success"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+
+  # /notification/seen-notification:
+  #   put:
+  #     summary: Mark Notification Seen [ CUSTOMER | SELLER ]
+  #     description: |
+  #       - Pass **notificationId** to mark a single notification as seen
+  #       - Omit notificationId to mark all notifications as seen
+  #     tags:
+  #       - Notification
+  #     security:
+  #       - bearerAuth: []
+  #     requestBody:
+  #       content:
+  #         application/json:
+  #           schema:
+  #             type: object
+  #             properties:
+  #               notificationId:
+  #                 type: integer
+  #                 example: 45
+  #     responses:
+  #       "200":
+  #         $ref: "#/components/responses/Success"
+  #       "401":
+  #         $ref: "#/components/responses/UnauthorizedError"
+
+  # /notification/delete-notification:
+    # delete:
+    #   summary: Delete Notification [ CUSTOMER | SELLER ]
+    #   description: |
+    #     - Pass **notificationId** to delete a single notification
+    #     - Omit notificationId to clear all notifications
+    #   tags:
+    #     - Notification
+    #   security:
+    #     - bearerAuth: []
+    #   requestBody:
+    #     content:
+    #       application/json:
+    #         schema:
+    #           type: object
+    #           properties:
+    #             notificationId:
+    #               type: integer
+    #               example: 45
+    #   responses:
+    #     "200":
+    #       $ref: "#/components/responses/Success"
+    #     "401":
+    #       $ref: "#/components/responses/UnauthorizedError"
